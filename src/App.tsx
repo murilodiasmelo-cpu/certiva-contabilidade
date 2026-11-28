@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import Header from './components/Header';
 import Hero from './components/Hero';
@@ -7,12 +7,49 @@ import ServicesSection from './components/ServicesSection';
 import OpeningAndLinksSection from './components/OpeningAndLinksSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
+import AuditorCertivaApp from './auditor/AuditorCertivaApp';
+import { NFeDocument } from './auditor/types/fiscal';
 import { COMPANY_INFO, SERVICES } from './data/certivaData';
 
 export default function App() {
+  const [activeView, setActiveView] = useState<'site' | 'auditor'>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#auditor-xml' ? 'auditor' : 'site'
+  );
+  const [auditorDocs, setAuditorDocs] = useState<NFeDocument[]>([]);
+  const [hasInitializedAuditor, setHasInitializedAuditor] = useState<boolean>(false);
+
   const [activeServiceId, setActiveServiceId] = useState<string>(SERVICES[0].id);
   const [preselectedService, setPreselectedService] = useState<string>(SERVICES[0].title);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const syncViewFromHash = () => {
+      if (window.location.hash === '#auditor-xml') {
+        setActiveView('auditor');
+      } else {
+        setActiveView('site');
+      }
+    };
+
+    window.addEventListener('hashchange', syncViewFromHash);
+    return () => window.removeEventListener('hashchange', syncViewFromHash);
+  }, []);
+
+  const openAuditor = () => {
+    setActiveView('auditor');
+    if (window.location.hash !== '#auditor-xml') {
+      window.history.pushState(null, '', '#auditor-xml');
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const backToSite = () => {
+    setActiveView('site');
+    if (window.location.hash === '#auditor-xml') {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
   const scrollToContactForm = (serviceTitle?: string) => {
     if (serviceTitle) {
@@ -31,9 +68,24 @@ export default function App() {
     'Olá, equipe Certiva Contabilidade! Gostaria de tirar uma dúvida.'
   )}`;
 
+  if (activeView === 'auditor') {
+    return (
+      <AuditorCertivaApp
+        documentos={auditorDocs}
+        setDocumentos={setAuditorDocs}
+        hasInitializedSamples={hasInitializedAuditor}
+        onMarkInitialized={() => setHasInitializedAuditor(true)}
+        onBackToSite={backToSite}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#09273E]">
-      <Header onRequestQuote={() => scrollToContactForm()} />
+      <Header
+        onRequestQuote={() => scrollToContactForm()}
+        onOpenAuditor={openAuditor}
+      />
 
       <main className="flex-1">
         <Hero onRequestQuote={() => scrollToContactForm()} />
