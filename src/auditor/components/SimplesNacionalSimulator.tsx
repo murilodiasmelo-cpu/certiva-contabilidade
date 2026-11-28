@@ -77,9 +77,9 @@ export const SimplesNacionalSimulator: React.FC<SimplesNacionalSimulatorProps> =
     [docsServicos]
   );
 
-  // Estados com campos digitáveis (escrevendo diretamente os valores)
-  const [rbt12Input, setRbt12Input] = useState<string>('360000');
-  const [fs12Input, setFs12Input] = useState<string>('108000'); // ~30% para testar Fator R
+  // Estados com campos digitáveis (inicia zerado até o usuário importar XMLs ou digitar)
+  const [rbt12Input, setRbt12Input] = useState<string>('0');
+  const [fs12Input, setFs12Input] = useState<string>('0');
   
   // Faturamentos do Mês Atual
   const [receitaComercioNormal, setReceitaComercioNormal] = useState<number>(0);
@@ -154,6 +154,18 @@ export const SimplesNacionalSimulator: React.FC<SimplesNacionalSimulatorProps> =
         setRbt12Input(rbtEstimado.toFixed(2));
         setFs12Input((rbtEstimado * 0.30).toFixed(2));
       }
+    } else {
+      setReceitaComercioNormal(0);
+      setReceitaComercioMonofasico(0);
+      setReceitaComercioST(0);
+      setTemSubstituicaoTributaria(false);
+      setReceitaIndustria(0);
+      setTemIndustria(false);
+      setReceitaServico(0);
+      setReceitaServicoIssRetido(0);
+      setTemIssRetido(false);
+      setRbt12Input('0');
+      setFs12Input('0');
     }
   }, [documentos, faturamentoProdutosLote, faturamentoMonofasicoLote, faturamentoSTLote, faturamentoServicosLote, faturamentoIssRetidoLote, servicosAuditadosResumo]);
 

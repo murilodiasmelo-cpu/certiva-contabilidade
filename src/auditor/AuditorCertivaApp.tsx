@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { AuditorHeader, ActiveTab } from './components/AuditorHeader';
 import { ImportModule } from './components/ImportModule';
 import { ProductsAuditModule } from './components/ProductsAuditModule';
@@ -9,50 +9,20 @@ import { ReceitaFederalValidatorModule } from './components/ReceitaFederalValida
 import { NcmConsultorModule } from './components/NcmConsultorModule';
 import { LC224Module } from './components/LC224Module';
 import { NFeDocument } from './types/fiscal';
-import { carregarNFSeAnexadasNoProjeto } from './utils/xmlParser';
 
 interface AuditorCertivaAppProps {
   documentos: NFeDocument[];
   setDocumentos: React.Dispatch<React.SetStateAction<NFeDocument[]>>;
-  hasInitializedSamples: boolean;
-  onMarkInitialized: () => void;
   onBackToSite: () => void;
 }
 
 export default function AuditorCertivaApp({
   documentos,
   setDocumentos,
-  hasInitializedSamples,
-  onMarkInitialized,
   onBackToSite,
 }: AuditorCertivaAppProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('servicos');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('importar');
   const [selectedKeyToValidate, setSelectedKeyToValidate] = useState<string>('');
-  const [isLoadingProjectNFSe, setIsLoadingProjectNFSe] = useState<boolean>(false);
-
-  const handleLoadProjectNFSe = useCallback(async () => {
-    setIsLoadingProjectNFSe(true);
-    try {
-      const loaded = await carregarNFSeAnexadasNoProjeto();
-      if (loaded.length > 0) {
-        setDocumentos(prev => {
-          const existingIds = new Set(prev.map(d => d.chNFe || d.id));
-          const novos = loaded.filter(d => !existingIds.has(d.chNFe || d.id));
-          return [...prev, ...novos];
-        });
-      }
-    } finally {
-      setIsLoadingProjectNFSe(false);
-    }
-  }, [setDocumentos]);
-
-  // Carrega automaticamente os 4 XMLs reais de NFS-e na primeira abertura do Auditor
-  useEffect(() => {
-    if (!hasInitializedSamples) {
-      onMarkInitialized();
-      handleLoadProjectNFSe();
-    }
-  }, [hasInitializedSamples, onMarkInitialized, handleLoadProjectNFSe]);
 
   const handleValidateKey = (chave: string) => {
     setSelectedKeyToValidate(chave);
@@ -81,8 +51,6 @@ export default function AuditorCertivaApp({
             onGoToServicos={() => setActiveTab('servicos')}
             onGoToSimples={() => setActiveTab('simples')}
             onValidateKey={handleValidateKey}
-            onLoadProjectNFSe={handleLoadProjectNFSe}
-            isLoadingProjectNFSe={isLoadingProjectNFSe}
           />
         )}
 
@@ -91,8 +59,6 @@ export default function AuditorCertivaApp({
             documentos={documentos}
             onGoToSimples={() => setActiveTab('simples')}
             onGoToImport={() => setActiveTab('importar')}
-            onLoadProjectNFSe={handleLoadProjectNFSe}
-            isLoadingSample={isLoadingProjectNFSe}
           />
         )}
 

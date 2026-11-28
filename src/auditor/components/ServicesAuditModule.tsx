@@ -34,16 +34,12 @@ interface ServicesAuditModuleProps {
   documentos: NFeDocument[];
   onGoToSimples: () => void;
   onGoToImport: () => void;
-  onLoadProjectNFSe: () => Promise<void>;
-  isLoadingSample?: boolean;
 }
 
 export const ServicesAuditModule: React.FC<ServicesAuditModuleProps> = ({
   documentos,
   onGoToSimples,
   onGoToImport,
-  onLoadProjectNFSe,
-  isLoadingSample = false,
 }) => {
   const [subView, setSubView] = useState<'auditoria' | 'consulta_cnae'>('auditoria');
   const [searchTerm, setSearchTerm] = useState('');
@@ -62,14 +58,17 @@ export const ServicesAuditModule: React.FC<ServicesAuditModuleProps> = ({
     [docsServicos]
   );
 
-  const [rbt12Input, setRbt12Input] = useState<string>('180000');
-  const [fs12Input, setFs12Input] = useState<string>('54000'); // 30% -> Fator R >= 28% (Anexo III)
+  const [rbt12Input, setRbt12Input] = useState<string>('0');
+  const [fs12Input, setFs12Input] = useState<string>('0');
 
   useEffect(() => {
     if (totalServicos > 0) {
       const anualEstimado = Math.max(180000, Math.round(totalServicos * 12));
       setRbt12Input(anualEstimado.toString());
       setFs12Input(Math.round(anualEstimado * 0.3).toString());
+    } else {
+      setRbt12Input('0');
+      setFs12Input('0');
     }
   }, [totalServicos]);
 
@@ -288,26 +287,17 @@ export const ServicesAuditModule: React.FC<ServicesAuditModuleProps> = ({
                   Nenhuma NFS-e de serviços carregada no lote atual
                 </h2>
                 <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                  Importe arquivos XML de NFS-e (Padrão Nacional SPED, ISSNET UTF-16LE, ABRASF ou .ZIP) ou carregue as 4 NFS-e anexadas no projeto para visualizar a auditoria de Anexo e Fator R.
+                  Importe arquivos XML de NFS-e (Padrão Nacional SPED, ISSNET, ABRASF ou pacotes .ZIP) para auditar automaticamente o enquadramento no Simples Nacional, CNAE e Fator R.
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
-                  disabled={isLoadingSample}
-                  onClick={onLoadProjectNFSe}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap disabled:opacity-60"
-                >
-                  <FileCode className="w-4 h-4" />
-                  <span>{isLoadingSample ? 'Carregando XMLs...' : 'Carregar 4 NFS-e do Lote (678–681)'}</span>
-                </button>
-                <button
-                  type="button"
                   onClick={onGoToImport}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+                  className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#09273E] hover:bg-[#103A5C] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <UploadCloud className="w-4 h-4" />
-                  <span>Importar Outros XMLs</span>
+                  <span>Importar XMLs de NFS-e</span>
                 </button>
               </div>
             </div>

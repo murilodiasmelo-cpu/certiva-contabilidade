@@ -70,7 +70,7 @@ export const AuditorHeader: React.FC<AuditorHeaderProps> = ({
 
             <button
               type="button"
-              onClick={() => setActiveTab('servicos')}
+              onClick={() => setActiveTab('importar')}
               className="flex items-center gap-2.5 text-left shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38B55B] rounded-sm"
             >
               <img

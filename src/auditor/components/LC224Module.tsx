@@ -34,8 +34,8 @@ export const LC224Module: React.FC = () => {
   const [simDesc, setSimDesc] = useState('');
   const [simUf, setSimUf] = useState('MT');
 
-  // Calculadora de impacto financeiro
-  const [calcValor, setCalcValor] = useState<string>('500000');
+  // Calculadora de impacto financeiro (inicia zerada)
+  const [calcValor, setCalcValor] = useState<string>('0');
 
   // Análise em tempo real do simulador
   const resultadoSim = useMemo(() => {

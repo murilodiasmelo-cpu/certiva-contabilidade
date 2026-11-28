@@ -16,7 +16,6 @@ export default function App() {
     typeof window !== 'undefined' && window.location.hash === '#auditor-xml' ? 'auditor' : 'site'
   );
   const [auditorDocs, setAuditorDocs] = useState<NFeDocument[]>([]);
-  const [hasInitializedAuditor, setHasInitializedAuditor] = useState<boolean>(false);
 
   const [activeServiceId, setActiveServiceId] = useState<string>(SERVICES[0].id);
   const [preselectedService, setPreselectedService] = useState<string>(SERVICES[0].title);
@@ -73,8 +72,6 @@ export default function App() {
       <AuditorCertivaApp
         documentos={auditorDocs}
         setDocumentos={setAuditorDocs}
-        hasInitializedSamples={hasInitializedAuditor}
-        onMarkInitialized={() => setHasInitializedAuditor(true)}
         onBackToSite={backToSite}
       />
     );
