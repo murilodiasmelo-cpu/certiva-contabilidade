@@ -146,6 +146,108 @@ function getFirstElement(parent: Element | Document | null, tagNames: string[]):
   return null;
 }
 
+const NFSE_SPED_NS = 'http://www.sped.fazenda.gov.br/nfse';
+
+function getDirectChildElement(parent: Element | null, localName: string): Element | null {
+  if (!parent) return null;
+  const target = localName.toLowerCase();
+  for (let i = 0; i < parent.children.length; i++) {
+    const child = parent.children[i];
+    const name = (child.localName || child.nodeName || '').split(':').pop()?.toLowerCase();
+    if (name === target) return child;
+  }
+  return null;
+}
+
+function walkDirectPathText(startEl: Element | null, path: string[]): string {
+  let curr: Element | null = startEl;
+  for (const step of path) {
+    curr = getDirectChildElement(curr, step);
+    if (!curr) return '';
+  }
+  return curr ? (curr.textContent || '').trim() : '';
+}
+
+/**
+ * Extrai o código IBGE do município onde o serviço foi efetivamente prestado.
+ * Prioriza estritamente o padrão SPED Nacional:
+ *   NS = {'n': 'http://www.sped.fazenda.gov.br/nfse'}
+ *   /n:NFSe/n:infNFSe/n:DPS/n:infDPS/n:serv/n:locPrest/n:cLocPrestacao
+ * Jamais recorre ao município do prestador (emit/cLocEmi) nem do tomador (toma).
+ */
+function extractCLocPrestacaoNFSe(
+  xmlDoc: Document,
+  infNFSe: Element | null,
+  infDPS: Element | null,
+  servEl: Element | null
+): string {
+  // 1. XPath oficial com namespace SPED NFS-e (suporta raiz <NFSe> ou envelope <CompNfse><NFSe>)
+  if (typeof xmlDoc.evaluate === 'function' && typeof XPathResult !== 'undefined') {
+    const nsResolver: XPathNSResolver = (prefix: string | null) =>
+      prefix === 'n' ? NFSE_SPED_NS : null;
+    const xpaths = [
+      '/n:NFSe/n:infNFSe/n:DPS/n:infDPS/n:serv/n:locPrest/n:cLocPrestacao',
+      '//n:NFSe/n:infNFSe/n:DPS/n:infDPS/n:serv/n:locPrest/n:cLocPrestacao',
+    ];
+    for (const xp of xpaths) {
+      try {
+        const res = xmlDoc.evaluate(xp, xmlDoc, nsResolver, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+        const text = res.singleNodeValue?.textContent?.trim();
+        if (text) {
+          const digits = text.replace(/\D/g, '');
+          if (digits) return digits;
+        }
+      } catch {
+        // Segue para caminhamento DOM estrito
+      }
+    }
+  }
+
+  // 2. Caminhamento estrito na árvore DOM: NFSe -> infNFSe -> DPS -> infDPS -> serv -> locPrest -> cLocPrestacao
+  const rootNfse = getFirstElement(xmlDoc, ['NFSe', 'Nfse']);
+  const fromFullHierarchy = walkDirectPathText(rootNfse, [
+    'infNFSe',
+    'DPS',
+    'infDPS',
+    'serv',
+    'locPrest',
+    'cLocPrestacao',
+  ]);
+  if (fromFullHierarchy) {
+    const digits = fromFullHierarchy.replace(/\D/g, '');
+    if (digits) return digits;
+  }
+
+  // 3. Caminhamento direto a partir de infNFSe / infDPS / serv -> locPrest -> cLocPrestacao
+  const fromInfNFSe = walkDirectPathText(infNFSe, ['DPS', 'infDPS', 'serv', 'locPrest', 'cLocPrestacao']);
+  if (fromInfNFSe) {
+    const digits = fromInfNFSe.replace(/\D/g, '');
+    if (digits) return digits;
+  }
+
+  const fromInfDPS = walkDirectPathText(infDPS, ['serv', 'locPrest', 'cLocPrestacao']);
+  if (fromInfDPS) {
+    const digits = fromInfDPS.replace(/\D/g, '');
+    if (digits) return digits;
+  }
+
+  const fromServLocPrest = walkDirectPathText(servEl, ['locPrest', 'cLocPrestacao']);
+  if (fromServLocPrest) {
+    const digits = fromServLocPrest.replace(/\D/g, '');
+    if (digits) return digits;
+  }
+
+  // 4. Fallback ABRASF estritamente dentro da tag <Servico> (nunca Prestador/Tomador)
+  const localServTag = (servEl?.localName || servEl?.nodeName || '').split(':').pop()?.toLowerCase();
+  if (servEl && localServTag === 'servico') {
+    const abrasfMun = getTagText(servEl, ['MunicipioPrestacaoServico', 'CodigoMunicipio', 'MunicipioIncidencia']);
+    const digits = abrasfMun.replace(/\D/g, '');
+    if (digits) return digits;
+  }
+
+  return '';
+}
+
 function formatarDataBR(iso: string): string {
   if (!iso) return 'Não informada';
   const match = iso.match(/(\d{4})-(\d{2})-(\d{2})/);
@@ -197,7 +299,7 @@ function parseNFSeElement(xmlDoc: Document, fileName: string): NFeDocument {
   const emitFant = getTagText(emitEl, ['xFant', 'NomeFantasia']) || '';
   const emitUF = getTagText(emitEl, ['UF', 'Uf']) || 'GO';
   const emitMun =
-    getTagText(infNFSe, ['xLocEmi', 'xLocPrestacao']) ||
+    getTagText(infNFSe, ['xLocEmi']) ||
     getTagText(emitEl, ['xMun']) ||
     '';
 
@@ -277,6 +379,11 @@ function parseNFSeElement(xmlDoc: Document, fileName: string): NFeDocument {
     tomadorNome: tomaNome,
   });
 
+  const cLocPrestacao = extractCLocPrestacaoNFSe(xmlDoc, infNFSe, infDPS, servEl);
+  const xLocPrestacaoXML = walkDirectPathText(infNFSe, ['xLocPrestacao']) || getTagText(infNFSe, ['xLocPrestacao']);
+  const cLocIncid = walkDirectPathText(infNFSe, ['cLocIncid']) || getTagText(infNFSe, ['cLocIncid']);
+  const xLocIncid = walkDirectPathText(infNFSe, ['xLocIncid']) || getTagText(infNFSe, ['xLocIncid']);
+
   const servicoDetalhes: NFSeServicoData = {
     discriminacao,
     vServicos,
@@ -297,7 +404,10 @@ function parseNFSeElement(xmlDoc: Document, fileName: string): NFeDocument {
     xNBS,
     verAplic,
     dCompet,
-    xLocPrestacao: getTagText(infNFSe, ['xLocPrestacao', 'xLocEmi']) || emitMun || undefined,
+    cLocPrestacao: cLocPrestacao || undefined,
+    xLocPrestacao: xLocPrestacaoXML || undefined,
+    cLocIncid: cLocIncid || undefined,
+    xLocIncid: xLocIncid || undefined,
     opSimpNac,
     pTotTribSN: pTotTribSN > 0 ? pTotTribSN : undefined,
     auditoriaSimples,

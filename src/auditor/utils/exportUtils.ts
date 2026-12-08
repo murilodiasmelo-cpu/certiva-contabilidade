@@ -1,5 +1,6 @@
 import { ApuracaoSimplesCompleta, NFeDocument } from '../types/fiscal';
 import { formatarMoeda, formatarPorcentagem } from './simplesNacional';
+import { MunicipioIBGEResult, getMunicipioIBGESync, normalizarCodigoIBGE } from './ibgeMunicipios';
 
 function escapeCsvCell(value: string | number | boolean | undefined | null): string {
   const str = String(value ?? '').replace(/"/g, '""');
@@ -87,14 +88,20 @@ export function exportarItensCSV(documentos: NFeDocument[]): void {
 
 export function exportarServicosNFSeCSV(
   documentos: NFeDocument[],
-  atingeFatorR: boolean
+  atingeFatorR: boolean,
+  municipiosMap: Record<string, MunicipioIBGEResult> = {}
 ): void {
   const headers = [
     'NFS-e',
     'Competencia',
     'Prestador',
     'CNPJ Prestador',
+    'Municipio Prestador (XML)',
     'Tomador',
+    'Codigo IBGE Prestacao (cLocPrestacao)',
+    'Municipio da Prestacao (IBGE)',
+    'UF Prestacao',
+    'xLocPrestacao (XML)',
     'cTribNac',
     'Item LC 116',
     'Descricao Servico XML',
@@ -115,6 +122,8 @@ export function exportarServicosNFSeCSV(
     .map(doc => {
       const det = doc.servicoDetalhes;
       const aud = det?.auditoriaSimples;
+      const codIBGE = normalizarCodigoIBGE(det?.cLocPrestacao);
+      const ibge = codIBGE ? municipiosMap[codIBGE] || getMunicipioIBGESync(codIBGE) : undefined;
       const anexoAtivo = aud?.sujeitoFatorR
         ? atingeFatorR
           ? 'Anexo III (Fator R >= 28%)'
@@ -126,7 +135,12 @@ export function exportarServicosNFSeCSV(
         det?.dCompet || doc.dEmiFormatted,
         doc.emitente.xNome,
         doc.emitente.CNPJ,
+        doc.emitente.xMun || '',
         doc.destinatario.xNome,
+        codIBGE || 'NAO INFORMADO',
+        ibge?.validadoIBGE ? ibge.nome : det?.xLocPrestacao || 'Nao localizado',
+        ibge?.uf || '',
+        det?.xLocPrestacao || '',
         det?.cTribNac || '',
         aud?.codigoLC116 || det?.itemListaServico || '',
         det?.xTribNac || aud?.xTribNac || '',

@@ -53,7 +53,10 @@ export interface NFSeServicoData {
   xNBS?: string;
   verAplic?: string;
   dCompet?: string;
+  cLocPrestacao?: string;
   xLocPrestacao?: string;
+  cLocIncid?: string;
+  xLocIncid?: string;
   opSimpNac?: string;
   pTotTribSN?: number;
   auditoriaSimples?: ServicoAuditoriaSimples;
