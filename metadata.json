@@ -1,6 +1,8 @@
 {
-  "name": "Certiva Contabilidade",
-  "description": "Site institucional clássico da Certiva Contabilidade — assessoria contábil, fiscal, tributária, trabalhista e abertura de empresas em Goiânia desde 2008. Empresa do Grupo Certiva Participações.",
+  "name": "Remix IMPORTADOR GRUPO CERTIVA PARTICIPAÇÕES",
+  "description": "Sistema de importação e auditoria automatizada de XMLs de NF-e para Simples Nacional, segregação de PIS/COFINS monofásico, cálculo do DAS, oportunidades de economia tributária e validação com a Receita Federal.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
